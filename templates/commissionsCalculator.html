@@ -1,0 +1,526 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AutoDealer Pro{% endblock %}
+
+{% block content %}
+
+<!-- Main Content -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-semibold text-gray-900 flex items-center gap-3">
+            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+            Commission Calculator
+        </h1>
+        <p class="text-gray-600 mt-1">
+            Enter sale details to calculate your estimated commission
+        </p>
+    </div>
+
+    <!-- Calculator Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Left Panel - Input Form -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Sale Information</h3>
+                <p class="text-sm text-gray-600 mt-1">Enter the basic details of your sale</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Stock Number Input -->
+                <div class="space-y-2">
+                    <label for="stockNumber" class="block text-sm font-medium text-gray-900">
+                        Stock Number
+                    </label>
+                    <input
+                        type="text"
+                        id="stockNumber"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter vehicle stock number"
+                        oninput="fetchCarDetails()"
+                    />
+                    <p class="text-xs text-gray-500">
+                        Vehicle identification number or stock number
+                    </p>
+                    
+                    <!-- Car Details Display -->
+                    <div id="carDetailsDisplay" class="hidden mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-sm font-medium text-blue-900" id="carDetailsText"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Loading Spinner -->
+                    <div id="carDetailsLoading" class="hidden mt-2 p-3 bg-gray-50 border border-gray-200 rounded-md">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-5 h-5 text-gray-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-sm text-gray-600">Loading car details...</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Error Message -->
+                    <div id="carDetailsError" class="hidden mt-2 p-3 bg-red-50 border border-red-200 rounded-md">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-sm text-red-900" id="carDetailsErrorText"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sale Date Input -->
+                <div class="space-y-2">
+                    <label for="saleDate" class="block text-sm font-medium text-gray-900">
+                        Sale Date
+                    </label>
+                    <input
+                        type="date"
+                        id="saleDate"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                    <p class="text-xs text-gray-500">
+                        Date the vehicle was sold
+                    </p>
+                </div>
+
+                <!-- Calculate Button -->
+                <button
+                    onclick="calculateCommission()"
+                    id="calculateBtn"
+                    class="w-full bg-blue-600 text-white px-4 py-3 rounded-md font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span id="btnText">Calculate Commission</span>
+                </button>
+
+                <!-- Info Alert -->
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex gap-3">
+                        <svg class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p class="text-sm text-blue-900">
+                            The calculation will automatically fetch vehicle data and apply your commission structure, tax rates, and benefit deductions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Results -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                    Commission Breakdown
+                </h3>
+                <p class="text-sm text-gray-600 mt-1" id="resultsSubtitle">
+                    Results will appear after calculation
+                </p>
+            </div>
+
+            <!-- Placeholder State -->
+            <div id="placeholderState" class="text-center py-12">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <p class="text-gray-500">Enter sale details and click calculate</p>
+                <p class="text-sm text-gray-400 mt-1">to see your commission breakdown</p>
+            </div>
+
+            <!-- Results State (hidden by default) -->
+            <div id="resultsState" class="hidden space-y-6">
+                <!-- Take Home Display -->
+                <div class="text-center p-6 bg-green-50 rounded-lg">
+                    <div class="text-3xl font-semibold text-green-700 mb-2" id="takeHomeAmount">
+                        $0
+                    </div>
+                    <p class="text-green-600 text-sm">Estimated Take-Home Pay</p>
+                </div>
+
+                <!-- Breakdown Details -->
+                <div class="space-y-4">
+                    <!-- Gross Commission -->
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Gross Commission (<span id="commissionRate">3</span>%)</span>
+                        <span class="font-medium text-gray-900" id="grossCommission">$0</span>
+                    </div>
+
+                    <hr class="border-gray-200">
+
+                    <!-- Deductions Section -->
+                    <div class="space-y-3">
+                        <h4 class="font-medium text-gray-900">Deductions</h4>
+
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-600">Tax Withholding (<span id="taxRate">24</span>%)</span>
+                            <span class="text-red-600" id="taxDeductions">-$0</span>
+                        </div>
+
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-600">401(k) Contribution (<span id="k401Rate">6</span>%)</span>
+                            <span class="text-red-600" id="k401Deductions">-$0</span>
+                        </div>
+                    </div>
+
+                    <hr class="border-gray-200">
+
+                    <!-- Net Commission -->
+                    <div class="flex justify-between items-center font-semibold">
+                        <span class="text-gray-900">Net Commission</span>
+                        <span class="text-green-600" id="netCommission">$0</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="space-y-3 pt-4">
+                    <button 
+                        onclick="submitSale()"
+                        id="submitSaleBtn"
+                        class="w-full bg-blue-600 text-white px-4 py-3 rounded-md font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                        <span id="submitBtnText">Submit for Approval</span>
+                    </button>
+
+                    <button onclick="resetCalculator()" class="w-full px-4 py-3 border border-gray-300 rounded-md font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                        New Calculation
+                    </button>
+                </div>
+
+                    <!-- Download & Print Buttons -->
+                    <div class="flex gap-3 pt-4">
+                        <button 
+                            onclick="downloadEstimate()" 
+                            class="flex-1 bg-gray-700 text-white px-4 py-3 rounded-md font-medium hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                    d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5m-5-5v10" />
+                            </svg>
+                            Download
+                        </button>
+
+                        <button 
+                            onclick="printEstimate()" 
+                            class="flex-1 bg-blue-600 text-white px-4 py-3 rounded-md font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-4 0H10" />
+                            </svg>
+                            Print
+                        </button>
+                    </div>
+
+
+                <!-- Disclaimer Alert -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <div class="flex gap-3">
+                        <svg class="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p class="text-sm text-gray-700">
+                            This is an estimate. Final commission may vary based on final sale terms and dealership policies.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="hidden fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    gray: {
+                        50: '#f9fafb',
+                        100: '#f3f4f6',
+                        300: '#d1d5db',
+                        400: '#9ca3af',
+                        500: '#6b7280',
+                        600: '#4b5563',
+                        900: '#111827'
+                    },
+                    blue: {
+                        50: '#eff6ff',
+                        600: '#2563eb'
+                    },
+                    green: {
+                        50: '#f0fdf4',
+                        600: '#16a34a',
+                        700: '#15803d'
+                    },
+                    red: {
+                        500: '#ef4444',
+                        600: '#dc2626'
+                    }
+                }
+            }
+        }
+    }
+</script>
+
+<!-- JavaScript -->
+<script>
+    let carDetailsTimeout;
+    let currentCarData = null; // Store car data for later use
+
+    // Show toast notification
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white ${
+            type === 'success' ? 'bg-green-600' : 'bg-red-600'
+        }`;
+        toast.classList.remove('hidden');
+
+        setTimeout(() => {
+            toast.classList.add('hidden');
+        }, 5000);
+    }
+
+
+    function fetchCarDetails() {
+        const stockNumber = document.getElementById('stockNumber').value.trim();
+        
+        // Clear previous timeout
+        clearTimeout(carDetailsTimeout);
+        
+        // Hide all states
+        document.getElementById('carDetailsDisplay').classList.add('hidden');
+        document.getElementById('carDetailsLoading').classList.add('hidden');
+        document.getElementById('carDetailsError').classList.add('hidden');
+        currentCarData = null;
+        
+        // If input is empty or too short, don't fetch
+        if (!stockNumber || stockNumber.length < 3) {
+            return;
+        }
+        
+        // Debounce: wait 500ms after user stops typing
+        carDetailsTimeout = setTimeout(() => {
+            // Show loading state
+            document.getElementById('carDetailsLoading').classList.remove('hidden');
+            
+            // Fetch car details
+            fetch(`/api/get-car-details/?vin=${encodeURIComponent(stockNumber)}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Hide loading
+                    document.getElementById('carDetailsLoading').classList.add('hidden');
+                    
+                    if (data.success) {
+                        // Store car data for later use in calculation
+                        currentCarData = data.data;
+                        
+                        // Show car details
+                        const carText = `${data.data.year} ${data.data.make} ${data.data.model}: $${data.data.sale_price.toLocaleString()}`;
+                        document.getElementById('carDetailsText').textContent = carText;
+                        document.getElementById('carDetailsDisplay').classList.remove('hidden');
+                    } else {
+                        // Show error
+                        document.getElementById('carDetailsErrorText').textContent = 
+                            data.error || 'Car not found';
+                        document.getElementById('carDetailsError').classList.remove('hidden');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('carDetailsLoading').classList.add('hidden');
+                    document.getElementById('carDetailsErrorText').textContent = 
+                        'Unable to fetch car details';
+                    document.getElementById('carDetailsError').classList.remove('hidden');
+                });
+        }, 500); // 500ms delay
+    }
+
+    function calculateCommission() {
+        const stockNumber = document.getElementById('stockNumber').value;
+        const saleDate = document.getElementById('saleDate').value;
+        const btn = document.getElementById('calculateBtn');
+        const btnText = document.getElementById('btnText');
+
+        // Validation
+        if (!stockNumber || !saleDate) {
+            alert('Please fill in all fields');
+            return;
+        }
+
+        // Show loading state
+        btn.disabled = true;
+        btnText.textContent = 'Calculating...';
+
+        // Call API
+        fetch('/api/calculate-commission/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                stock_number: stockNumber,
+                sale_date: saleDate
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayResults(data.data);
+            } else {
+                showToast(data.error || 'Calculation failed', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred. Please try again.', 'error');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btnText.textContent = 'Calculate Commission';
+        });
+    }
+
+    function displayResults(data) {
+        // Hide placeholder, show results
+        document.getElementById('placeholderState').classList.add('hidden');
+        document.getElementById('resultsState').classList.remove('hidden');
+        document.getElementById('resultsSubtitle').textContent = 'Your estimated commission details';
+
+        // Update personalized rates
+        if (data.tax_rate) {
+            document.getElementById('taxRate').textContent = data.tax_rate;
+        }
+        if (data.k401_rate) {
+            document.getElementById('k401Rate').textContent = data.k401_rate;
+        }
+        if (data.commission_rate) {
+            document.getElementById('commissionRate').textContent = data.commission_rate;
+        }
+
+        // Update calculated values
+        document.getElementById('takeHomeAmount').textContent = '$' + data.estimated_take_home.toLocaleString();
+        document.getElementById('grossCommission').textContent = '$' + data.gross_commission.toLocaleString();
+        document.getElementById('taxDeductions').textContent = '-$' + data.tax_deductions.toLocaleString();
+        document.getElementById('k401Deductions').textContent = '-$' + data.k401_deductions.toLocaleString();
+        document.getElementById('netCommission').textContent = '$' + data.estimated_take_home.toLocaleString();
+    }
+
+
+    function submitSale() {
+        const stockNumber = document.getElementById('stockNumber').value;
+        const saleDate = document.getElementById('saleDate').value;
+        const btn = document.getElementById('submitSaleBtn');
+        const btnText = document.getElementById('submitBtnText');
+
+        // Show loading state
+        btn.disabled = true;
+        btnText.textContent = 'Submitting...';
+
+        // Call API
+        fetch('/api/submit-sale/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                stock_number: stockNumber,
+                sale_date: saleDate
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Sale submitted for analysis successfully!', 'success');
+                resetCalculator();
+            } else {
+                showToast(data.error || 'Submission failed', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred. Please try again.', 'error');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btnText.textContent = 'Submit for Approval';
+        });
+    }
+
+
+    function resetCalculator() {
+        // Clear form
+        document.getElementById('stockNumber').value = '';
+        document.getElementById('saleDate').value = '';
+
+        // Show placeholder, hide results
+        document.getElementById('placeholderState').classList.remove('hidden');
+        document.getElementById('resultsState').classList.add('hidden');
+        document.getElementById('resultsSubtitle').textContent = 'Results will appear after calculation';
+    }
+
+
+// Print estimate
+function printEstimate() {
+    const printContent = document.getElementById('resultsState').innerHTML;
+    const originalContent = document.body.innerHTML;
+
+    document.body.innerHTML = printContent;
+    window.print();
+    document.body.innerHTML = originalContent;
+}
+
+
+// Download estimate as text file
+function downloadEstimate() {
+    const stockNumber = document.getElementById('stockNumber').value;
+    const saleDate = document.getElementById('saleDate').value;
+    const grossCommission = document.getElementById('grossCommission').textContent;
+    const taxDeductions = document.getElementById('taxDeductions').textContent;
+    const k401Deductions = document.getElementById('k401Deductions').textContent;
+    const netCommission = document.getElementById('netCommission').textContent;
+
+    const reportText = `Commission Estimate
+------------------------
+Stock Number: ${stockNumber}
+Sale Date: ${saleDate}
+Gross Commission: ${grossCommission}
+Tax Deductions: ${taxDeductions}
+K401 Deductions: ${k401Deductions}
+Net Commission: ${netCommission}`;
+
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `commission_report_${stockNumber}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+}
+
+</script>
+{% endblock %}

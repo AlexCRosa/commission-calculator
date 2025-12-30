@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-semibold text-gray-900 flex items-center gap-3">
+    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />  
+            </svg>
+            Sales Report
+        </h1>
+
+        <p class="text-gray-600 mt-1">
+            View your recorded vehicle sales and payouts.
+        </p>
+    </div>
+
+    <div id="resultsState" class="bg-white shadow-sm rounded-lg border p-6">
+
+        {% if user_sales %}
+        <table class="min-w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-blue-600 text-white">
+                    <th class="px-4 py-3 text-sm font-medium">Sale ID</th>
+                    <th class="px-4 py-3 text-sm font-medium">Stock Number</th>
+                    <th class="px-4 py-3 text-sm font-medium">Car Model</th>
+                    <th class="px-4 py-3 text-sm font-medium">Sale Price</th>
+                    <th class="px-4 py-3 text-sm font-medium">Commission Earned</th>
+                    <th class="px-4 py-3 text-sm font-medium">Date Sold</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for sale in user_sales %}
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">{{ sale.id }}</td>
+                    <td class="px-4 py-3 text-sm">{{ sale.car.stock_number }}</td>
+                    <td class="px-4 py-3 text-sm">{{ sale.car.year }} {{ sale.car.make }} {{ sale.car.model }}</td>
+                    <td class="px-4 py-3 text-sm">${{ sale.sale_price|floatformat:2 }}</td>
+                    <td class="px-4 py-3 text-sm">${{ sale.payout|floatformat:2 }}</td>
+                    <td class="px-4 py-3 text-sm">{{ sale.date_sold|date:"M d, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% else %}
+            <p class="text-gray-600">You don’t have any recorded sales yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex gap-3 pt-4">
+        <button 
+            onclick="downloadEstimate()" 
+            class="bg-gray-700 text-white px-4 py-2 rounded-md text-sm hover:bg-gray-800 transition-colors flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5m-5-5v10" />
+            </svg>
+            Download
+        </button>
+
+        <button 
+            onclick="printEstimate()" 
+            class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm hover:bg-blue-700 transition-colors flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-4 0H10" />
+            </svg>
+            Print
+        </button>
+    </div>
+</div>
+
+<script>
+function printEstimate() {
+    const printContent = document.getElementById('resultsState').innerHTML;
+    const originalContent = document.body.innerHTML;
+    document.body.innerHTML = printContent;
+    window.print();
+    document.body.innerHTML = originalContent;
+}
+function downloadEstimate() {
+    const rows = document.querySelectorAll('#resultsState table tr');
+    let csvContent = "";
+    rows.forEach((row) => {
+        const cols = row.querySelectorAll('th, td');
+        const rowData = Array.from(cols).map(col => `"${col.innerText}"`).join(',');
+        csvContent += rowData + "\n";
+    });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute('download', 'sales_report.csv');
+    link.click();
+}
+</script>
+
+{% endblock %}

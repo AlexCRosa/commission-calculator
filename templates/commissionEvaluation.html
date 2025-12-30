@@ -1,0 +1,827 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AutoDealer Pro{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-semibold text-gray-900 flex items-center gap-3">
+            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+            </svg>
+            Commission Approval Queue
+        </h1>
+        <p class="text-gray-600 mt-1">Review and approve salesperson commission calculations</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <!-- Pending Review Card -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-medium text-gray-600">Pending Review</h3>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <div class="text-2xl font-semibold text-yellow-600">{{ pending_count }} (${{ pending_value|floatformat:0 }})</div>
+            <p class="text-xs text-gray-500 mt-1">Awaiting approval</p>
+        </div>
+
+        <!-- Approved Card -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-medium text-gray-600">Approved</h3>
+                <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+            </div>
+            <div class="text-2xl font-semibold text-green-600">{{ approved_count }} (${{ approved_value|floatformat:0 }})</div>
+            <p class="text-xs text-gray-500 mt-1">This month</p>
+        </div>
+
+        <!-- Denied Card -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-medium text-gray-600">Denied</h3>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </div>
+            <div class="text-2xl font-semibold text-red-600">{{ denied_count }} (${{ denied_value|floatformat:0 }})</div>
+            <p class="text-xs text-gray-500 mt-1">This month</p>
+        </div>
+
+        <!-- Total Value Card -->
+        <div class="bg-white rounded-xl border p-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-medium text-gray-600">Total Value Approved</h3>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <div class="text-2xl font-semibold text-gray-900">${{ total_value|floatformat:0 }}</div>
+            <p class="text-xs text-gray-500 mt-1">In all time</p>
+        </div>
+    </div>
+
+    <!-- Filters and Bulk Actions -->
+    <div class="bg-white rounded-xl border mb-6">
+        <div class="p-6 border-b">
+            <h3 class="text-lg font-medium text-gray-900">Filters & Actions</h3>
+        </div>
+        <div class="p-6">
+            <form id="filterForm" method="GET" action="{% url 'commission_evaluation' %}" class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+                <div class="flex flex-col sm:flex-row gap-4 flex-1">
+                    <!-- Search Input -->
+                    <div class="flex items-center gap-2 flex-1">
+                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="searchInput"
+                            name="search"
+                            value="{{ search_term }}"
+                            placeholder="Search by employee or stock number..."
+                            class="w-full sm:w-80 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                    </div>
+
+                    <!-- Status Filter -->
+                    <select 
+                        id="statusFilter"
+                        name="status"
+                        class="w-full sm:w-48 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="denied" {% if status_filter == 'denied' %}selected{% endif %}>Denied</option>
+                    </select>
+                </div>
+
+                <!-- Bulk Action Buttons -->
+                <div id="bulkActions" class="hidden gap-2">
+                    <button 
+                        type="button"
+                        onclick="bulkApprove()"
+                        class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center gap-2"
+                    >
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                        </svg>
+                        Approve (<span id="approveCount">0</span>)
+                    </button>
+                    <button 
+                        type="button"
+                        onclick="bulkDeny()"
+                        class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 flex items-center gap-2"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Deny (<span id="denyCount">0</span>)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Commission Submissions Table -->
+    <div class="bg-white rounded-xl border">
+        <div class="p-6 border-b">
+            <h3 class="text-lg font-medium text-gray-900">Commission Submissions</h3>
+            <p class="text-sm text-gray-600 mt-1">Review and manage all commission calculations</p>
+        </div>
+        <div class="p-6">
+            {% if reports %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left p-2">
+                                <input 
+                                    type="checkbox" 
+                                    id="selectAll"
+                                    onchange="toggleSelectAll(this)"
+                                    class="rounded"
+                                />
+                            </th>
+                            <th class="text-left p-2 font-medium text-gray-900">Employee</th>
+                            <th class="text-left p-2 font-medium text-gray-900">Stock Number</th>
+                            <th class="text-left p-2 font-medium text-gray-900">Sale Date</th>
+                            <th class="text-left p-2 font-medium text-gray-900">Commission</th>
+                            <th class="text-left p-2 font-medium text-gray-900">Status</th>
+                            <th class="text-left p-2 font-medium text-gray-900">Submitted</th>
+                            <th class="text-left p-2 font-medium text-gray-900 w-48">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="p-2">
+                                {% if report.status == 'pending' %}
+                                <input 
+                                    type="checkbox" 
+                                    class="report-checkbox rounded"
+                                    data-report-id="{{ report.id }}"
+                                    onchange="updateBulkActions()"
+                                />
+                                {% endif %}
+                            </td>
+                            <td class="p-2">
+                                <div>
+                                    <p class="font-medium text-gray-900">{{ report.employee.first_name }} {{ report.employee.last_name }}</p>
+                                    <p class="text-sm text-gray-500">{{ report.employee.email }}</p>
+                                </div>
+                            </td>
+                            <td class="p-2 font-medium">{{ report.car.stock_number }}</td>
+                            <td class="p-2">{{ report.date_sold|date:"m/d/Y" }}</td>
+                            <td class="p-2 font-medium">${{ report.payout|floatformat:0 }}</td>
+                            <td class="p-2">
+                                {% if report.status == 'approved' %}
+                                <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-800">
+                                    Approved
+                                </span>
+                                {% elif report.status == 'pending' %}
+                                <span class="px-2 py-1 text-xs font-medium rounded-md bg-yellow-100 text-yellow-800">
+                                    Pending
+                                </span>
+                                {% else %}
+                                <span class="px-2 py-1 text-xs font-medium rounded-md bg-red-100 text-red-800">
+                                    Denied
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-2">{{ report.date_sold|date:"m/d/Y" }}</td>
+                            <td class="p-2">
+                                <div class="flex gap-1 items-center">
+                                    <!-- View Button - Always shown -->
+                                    <button 
+                                        onclick="viewDetails({{ report.id }})"
+                                        class="p-2 text-gray-600 hover:bg-gray-100 rounded"
+                                        title="View Details"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </button>
+
+                                    <!-- Action Buttons Container - Fixed width to maintain alignment -->
+                                    <div class="flex gap-1 w-20">
+                                        {% if report.status == 'pending' %}
+                                            <!-- Quick Approve Button -->
+                                            <button 
+                                                onclick="quickAction({{ report.id }}, 'approve')"
+                                                class="p-2 text-green-600 hover:bg-green-50 rounded"
+                                                title="Quick Approve"
+                                            >
+                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                                </svg>
+                                            </button>
+
+                                            <!-- Quick Deny Button -->
+                                            <button 
+                                                onclick="quickAction({{ report.id }}, 'deny')"
+                                                class="p-2 text-red-600 hover:bg-red-50 rounded"
+                                                title="Quick Deny"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                                </svg>
+                                            </button>
+                                        {% elif report.status == 'denied' %}
+                                            <!-- Quick Approve Button (for denied reports) -->
+                                            <button 
+                                                onclick="quickAction({{ report.id }}, 'approve')"
+                                                class="p-2 text-green-600 hover:bg-green-50 rounded"
+                                                title="Quick Approve"
+                                            >
+                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                                </svg>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- Review Button -->
+                                    <!-- <button 
+                                        onclick="openReviewDialog({{ report.id }}, '{{ report.status }}')"
+                                        class="px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded whitespace-nowrap"
+                                    >
+                                        Review
+                                    </button> -->
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-12 text-gray-500">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <p>No commission submissions found</p>
+                <p class="text-sm mt-1">Try adjusting your filters</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div id="viewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-2xl w-full p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Commission Details</h3>
+            <button onclick="closeViewModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div id="modalContent" class="space-y-4">
+            <!-- Content will be loaded dynamically -->
+        </div>
+    </div>
+</div>
+
+<!-- Review Dialog Modal -->
+<div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold" id="reviewModalTitle">Review Commission</h3>
+            <button onclick="closeReviewModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="mb-4">
+            <label for="reviewNotes" class="block text-sm font-medium text-gray-700 mb-2">Review Notes</label>
+            <textarea 
+                id="reviewNotes"
+                rows="4"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Add notes for this review..."
+            ></textarea>
+        </div>
+        <div class="flex gap-2 justify-end">
+            <button 
+                onclick="closeReviewModal()"
+                class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
+            >
+                Cancel
+            </button>
+            <button 
+                id="reviewSubmitBtn"
+                onclick="submitReview()"
+                class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+            >
+                Approve Commission
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="hidden fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    gray: {
+                        50: '#f9fafb',
+                        100: '#f3f4f6',
+                        400: '#9ca3af',
+                        500: '#6b7280',
+                        600: '#4b5563',
+                        900: '#111827'
+                    },
+                    blue: {
+                        50: '#eff6ff',
+                        600: '#2563eb'
+                    },
+                    green: {
+                        50: '#f0fdf4',
+                        600: '#16a34a',
+                        700: '#15803d'
+                    },
+                    yellow: {
+                        600: '#ca8a04'
+                    },
+                    red: {
+                        50: '#fef2f2',
+                        500: '#ef4444',
+                        600: '#dc2626',
+                        700: '#b91c1c'
+                    }
+                }
+            }
+        }
+    }
+</script>
+
+<script>
+    // Global variables
+    let currentReportId = null;
+    let currentAction = 'approve';
+
+    // Auto-submit form on filter change
+    document.getElementById('statusFilter').addEventListener('change', function() {
+        document.getElementById('filterForm').submit();
+    });
+
+    // Search with debounce
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            document.getElementById('filterForm').submit();
+        }, 500);
+    });
+
+    // Select All functionality
+    function toggleSelectAll(checkbox) {
+        const checkboxes = document.querySelectorAll('.report-checkbox');
+        checkboxes.forEach(cb => {
+            cb.checked = checkbox.checked;
+        });
+        updateBulkActions();
+    }
+
+    // Update bulk action buttons
+    function updateBulkActions() {
+        const checkboxes = document.querySelectorAll('.report-checkbox:checked');
+        const count = checkboxes.length;
+        const bulkActions = document.getElementById('bulkActions');
+        const approveCount = document.getElementById('approveCount');
+        const denyCount = document.getElementById('denyCount');
+
+        if (count > 0) {
+            bulkActions.classList.remove('hidden');
+            bulkActions.classList.add('flex');
+            approveCount.textContent = count;
+            denyCount.textContent = count;
+        } else {
+            bulkActions.classList.add('hidden');
+            bulkActions.classList.remove('flex');
+        }
+
+        // Update select all checkbox
+        const allCheckboxes = document.querySelectorAll('.report-checkbox');
+        const selectAllCheckbox = document.getElementById('selectAll');
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = count > 0 && count === allCheckboxes.length;
+        }
+    }
+
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white ${
+            type === 'success' ? 'bg-green-600' : 'bg-red-600'
+        }`;
+        toast.classList.remove('hidden');
+
+        setTimeout(() => {
+            toast.classList.add('hidden');
+        }, 5000);
+    }
+
+    // Quick action (approve/deny without notes)
+    function quickAction(reportId, action) {
+        if (!confirm(`Are you sure you want to ${action} this commission?`)) {
+            return;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        fetch('{% url "manager_approval_denial" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({
+                report_ids: [reportId],
+                action: action,
+                notes: `Quick ${action}d`
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showToast(data.error || 'An error occurred', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred', 'error');
+        });
+    }
+
+    // Bulk approve
+    function bulkApprove() {
+        const checkboxes = document.querySelectorAll('.report-checkbox:checked');
+        const reportIds = Array.from(checkboxes).map(cb => parseInt(cb.dataset.reportId));
+
+        if (reportIds.length === 0) {
+            showToast('Please select at least one commission', 'error');
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to approve ${reportIds.length} commission(s)?`)) {
+            return;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        fetch('{% url "manager_approval_denial" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({
+                report_ids: reportIds,
+                action: 'approve',
+                notes: 'Bulk approved'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showToast(data.error || 'An error occurred', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred', 'error');
+        });
+    }
+
+    // Bulk deny
+    function bulkDeny() {
+        const checkboxes = document.querySelectorAll('.report-checkbox:checked');
+        const reportIds = Array.from(checkboxes).map(cb => parseInt(cb.dataset.reportId));
+
+        if (reportIds.length === 0) {
+            showToast('Please select at least one commission', 'error');
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to deny ${reportIds.length} commission(s)?`)) {
+            return;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        fetch('{% url "manager_approval_denial" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({
+                report_ids: reportIds,
+                action: 'deny',
+                notes: 'Bulk denied'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showToast(data.error || 'An error occurred', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred', 'error');
+        });
+    }
+
+    // View details modal
+    function viewDetails(reportId) {
+        const csrftoken = getCookie('csrftoken');
+        const modalContent = document.getElementById('modalContent');
+        
+        // Show loading state
+        modalContent.innerHTML = `
+            <div class="text-center py-8">
+                <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-2 text-gray-600">Loading details...</p>
+            </div>
+        `;
+        
+        document.getElementById('viewModal').classList.remove('hidden');
+
+        // Fetch report details
+        fetch(`/api/report-details/${reportId}/`, {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const report = data.data;
+                
+                // Calculate gross commission (before deductions)
+                const grossCommission = parseFloat(report.payout) + parseFloat(report.withholding);
+                
+                modalContent.innerHTML = `
+                    <div class="space-y-6">
+                        <!-- Employee Information -->
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900 mb-3 border-b pb-2">Employee Information</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Name</p>
+                                    <p class="text-gray-900">${report.employee_name}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Email</p>
+                                    <p class="text-gray-900">${report.employee_email}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Employee Number</p>
+                                    <p class="text-gray-900">${report.employee_number}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Sale Date</p>
+                                    <p class="text-gray-900">${new Date(report.date_sold).toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle Information -->
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900 mb-3 border-b pb-2">Vehicle Information</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Vehicle</p>
+                                    <p class="text-gray-900">${report.car_year} ${report.car_make} ${report.car_model}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Stock Number</p>
+                                    <p class="text-gray-900">${report.stock_number}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">VIN</p>
+                                    <p class="text-gray-900 text-xs">${report.vin}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Financial Information -->
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900 mb-3 border-b pb-2">Financial Details</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Sale Price</p>
+                                    <p class="text-gray-900 font-semibold">${parseFloat(report.sale_price).toLocaleString()}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Gross Commission</p>
+                                    <p class="text-gray-900 font-semibold">${parseFloat(report.gross_commission).toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Deductions -->
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900 mb-3 border-b pb-2">Deductions</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Tax Withholding</p>
+                                    <p class="text-red-600 font-semibold">-${parseFloat(report.tax_deduction).toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">401k Deduction</p>
+                                    <p class="text-red-600 font-semibold">-${parseFloat(report.k401_deduction).toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Net Commission -->
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-700">Net Commission (Take-Home)</p>
+                                    <p class="text-2xl font-bold text-green-700">${parseFloat(report.net_commission).toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-700">Status</p>
+                                    ${
+                                        report.status === 'approved' 
+                                            ? '<span class="px-3 py-1 text-sm font-medium rounded-md bg-green-100 text-green-800">Approved</span>'
+                                            : report.status === 'denied'
+                                            ? '<span class="px-3 py-1 text-sm font-medium rounded-md bg-red-100 text-red-800">Denied</span>'
+                                            : '<span class="px-3 py-1 text-sm font-medium rounded-md bg-yellow-100 text-yellow-800">Pending</span>'
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                modalContent.innerHTML = `
+                    <div class="text-center py-8">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p class="text-red-600">${data.error || 'Failed to load report details'}</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            modalContent.innerHTML = `
+                <div class="text-center py-8">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <p class="text-red-600">An error occurred while loading details</p>
+                </div>
+            `;
+        });
+    }
+
+    function closeViewModal() {
+        document.getElementById('viewModal').classList.add('hidden');
+    }
+
+    // Review dialog
+    function openReviewDialog(reportId, action) {
+        currentReportId = reportId;
+        currentAction = action;
+
+        const title = document.getElementById('reviewModalTitle');
+        const submitBtn = document.getElementById('reviewSubmitBtn');
+
+        if (action === 'approve') {
+            title.textContent = 'Approve Commission';
+            submitBtn.textContent = 'Approve Commission';
+            submitBtn.className = 'px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700';
+        } else {
+            title.textContent = 'Deny Commission';
+            submitBtn.textContent = 'Deny Commission';
+            submitBtn.className = 'px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700';
+        }
+
+        document.getElementById('reviewNotes').value = '';
+        document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+        document.getElementById('reviewModal').classList.add('hidden');
+        currentReportId = null;
+        currentAction = 'approve';
+    }
+
+    function submitReview() {
+        const notes = document.getElementById('reviewNotes').value;
+        const csrftoken = getCookie('csrftoken');
+
+        fetch('{% url "manager_approval_denial" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({
+                report_ids: [currentReportId],
+                action: currentAction,
+                notes: notes || `${currentAction === 'approve' ? 'Approved' : 'Denied'} by manager`
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                closeReviewModal();
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showToast(data.error || 'An error occurred', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('An error occurred', 'error');
+        });
+    }
+
+    // Close modals on outside click
+    document.getElementById('viewModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeViewModal();
+        }
+    });
+
+    document.getElementById('reviewModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeReviewModal();
+        }
+    });
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeViewModal();
+            closeReviewModal();
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoDealer Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white border-b border-gray-200">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+
+                <!-- Left Logo -->
+                <div class="flex items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="flex items-center justify-center w-8 h-8 bg-blue-600 rounded">
+                            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+                            </svg>
+                        </div>
+                        <span class="font-semibold text-gray-900">AutoDealer Pro</span>
+                    </div>
+                </div>
+
+                <!-- Center Navigation -->
+                <div class="hidden md:flex items-center justify-center flex-1">
+                    <div class="flex items-center gap-2">
+
+                        <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}bg-black text-white{% else %}text-gray-600 hover:text-gray-900 hover:bg-gray-100{% endif %} px-4 py-2 rounded-full text-sm font-medium">
+                            Dashboard
+                        </a>
+
+                        <a href="{% url 'commission_calculator' %}" class="{% if request.resolver_match.url_name == 'commission_calculator' %}bg-black text-white{% else %}text-gray-600 hover:text-gray-900 hover:bg-gray-100{% endif %} px-4 py-2 rounded-full text-sm font-medium">
+                            Calculate
+                        </a>
+
+                        <a href="{% url 'reports' %}" class="{% if request.resolver_match.url_name == 'reports' %}bg-black text-white{% else %}text-gray-600 hover:text-gray-900 hover:bg-gray-100{% endif %} px-4 py-2 rounded-full text-sm font-medium">
+                            Reports
+                        </a>
+
+                        {% if user.is_manager %}
+                        <a href="{% url 'commission_evaluation' %}" class="{% if request.resolver_match.url_name == 'commission_evaluation' %}bg-black text-white{% else %}text-gray-600 hover:text-gray-900 hover:bg-gray-100{% endif %} px-4 py-2 rounded-full text-sm font-medium">
+                            Approvals
+                        </a>
+
+                        <a href="{% url 'user_management' %}" class="{% if request.resolver_match.url_name == 'user_management' %}bg-black text-white{% else %}text-gray-600 hover:text-gray-900 hover:bg-gray-100{% endif %} px-4 py-2 rounded-full text-sm font-medium">
+                            Users
+                        </a>
+                        {% endif %}
+
+                    </div>
+                </div>
+
+                <!-- Right: Notifications / User Info -->
+                <div class="flex items-center gap-4">
+
+                    <!-- Notification Bell -->
+                    <div class="relative">
+                        <button id="notification-bell" onclick="toggleNotificationPanel()" class="relative p-2 text-gray-600 hover:text-gray-900 rounded-md">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/>
+                            </svg>
+                            <span id="notification-count" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">0</span>
+                        </button>
+
+                        <!-- Notification Panel -->
+                        <div id="notification-panel" class="hidden absolute right-0 mt-2 w-[360px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 max-h-96 overflow-y-auto">
+                            <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+                                <h3 class="text-sm font-medium text-gray-900">Notifications</h3>
+                                <button onclick="clearAllNotifications()" class="text-xs text-blue-600 hover:text-blue-800">Clear all</button>
+                            </div>
+
+                            <div id="notification-list" class="divide-y divide-gray-100"></div>
+
+                            <div id="no-notifications" class="p-4 text-center text-gray-500 text-sm">
+                                No new notifications
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Info -->
+                    <div class="hidden sm:block text-right">
+                        <p class="text-sm font-medium text-gray-900">{{ user.get_full_name }}</p>
+                        <p class="text-xs text-gray-500">
+                            {% if user.is_manager %}Manager{% else %}Salesperson{% endif %} • {{ user.employee_number }}
+                        </p>
+                    </div>
+
+                    <!-- Logout -->
+                    <a href="{% url 'logout' %}" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        Logout
+                    </a>
+
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="p-8">
+        {% block content %}{% endblock %}
+    </main>
+
+
+    <!-- Notification JavaScript -->
+    <script>
+        let notifications = [];
+
+        async function loadNotifications() {
+            try {
+                const response = await fetch("/notifications/");
+                const data = await response.json();
+
+                notifications = data.notifications || [];
+                updateNotificationUI();
+            } catch (error) {
+                console.log("Error loading notifications", error);
+            }
+        }
+
+        function toggleNotificationPanel() {
+            loadNotifications();
+            const panel = document.getElementById('notification-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function updateNotificationUI() {
+            const countElement = document.getElementById('notification-count');
+            const listElement = document.getElementById('notification-list');
+            const noNotifications = document.getElementById('no-notifications');
+
+            if (notifications.length > 0) {
+                countElement.textContent = notifications.length;
+                countElement.classList.remove('hidden');
+                noNotifications.classList.add('hidden');
+
+                listElement.innerHTML = notifications.map(note => `
+                    <div class="p-4 hover:bg-gray-50">
+                        <div class="flex justify-between">
+                            <div>
+                                <p class="text-sm font-medium">${note.title}</p>
+                                <p class="text-xs text-gray-600 mt-1">${note.body}</p>
+                                <p class="text-xs text-gray-400 mt-1">${note.created_at}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join("");
+
+            } else {
+                countElement.classList.add('hidden');
+                noNotifications.classList.remove('hidden');
+                listElement.innerHTML = "";
+            }
+        }
+
+        function clearAllNotifications() {
+            notifications = [];
+            updateNotificationUI();
+        }
+
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('notification-panel');
+            const bell = document.getElementById('notification-bell');
+
+            if (!panel.contains(event.target) && !bell.contains(event.target)) {
+                panel.classList.add('hidden');
+            }
+        });
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

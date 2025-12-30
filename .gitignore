@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.vscode/
+sprint1Review/Sprint1Review.md
+*.sql
+Template_SprintRetrospective_FA2024.docx

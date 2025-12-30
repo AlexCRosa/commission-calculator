@@ -1,0 +1,393 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AutoDealer Pro{% endblock %}
+
+{% block content %}
+
+<!-- Dashboard Content -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Welcome Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-semibold text-gray-900">
+            Welcome back, {{ user.first_name }}!
+        </h1>
+        <p class="text-gray-600 mt-1">
+            Here's an overview of your commission activity
+        </p>
+    </div>
+
+    <!-- Dashboard Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+        <!-- Chart Section - Left Side -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl border p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900" id="chartTitle">Commission Trends</h3>
+                        <p class="text-sm text-gray-600" id="chartDescription">
+                            {% if is_manager %}Company-wide{% else %}Your{% endif %} commission earnings over the last 6 months
+                        </p>
+                    </div>
+                    <div class="flex bg-gray-100 rounded-lg p-1">
+                        <button onclick="switchChart('earnings')" id="earningsBtn" class="px-3 py-1 text-sm font-medium rounded-md bg-white shadow-sm">
+                            Commission Trends
+                        </button>
+                        <button onclick="switchChart('sales')" id="salesBtn" class="px-3 py-1 text-sm font-medium rounded-md text-gray-600">
+                            Sales Performance
+                        </button>
+                    </div>
+                </div>
+                <div class="h-96 relative">
+                    <canvas id="commissionsChart"></canvas>
+                    <div id="chartError" class="hidden absolute inset-0 flex items-center justify-center">
+                        <div class="text-center text-gray-500">
+                            <svg class="w-12 h-12 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p>Unable to load chart data</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metrics Section - Right Side -->
+        <div class="space-y-6">
+            <!-- Total Earnings Card -->
+            <div class="bg-white rounded-xl border p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-sm font-medium text-gray-500">
+                        {% if is_manager %}Total Company Earnings{% else %}Total Earnings{% endif %}
+                    </h4>
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                    </svg>
+                </div>
+                <div class="text-2xl font-semibold text-gray-900">${{ total_earnings|floatformat:0 }}</div>
+                <p class="text-xs text-gray-500 mt-1">
+                    From {{ total_approved_sales }} approved sales
+                </p>
+            </div>
+
+            <!-- Average Sale Value Card -->
+            <div class="bg-white rounded-xl border p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-sm font-medium text-gray-500">Average Sale Value</h4>
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                </div>
+                <div class="text-2xl font-semibold text-gray-900">${{ avg_sale_value|floatformat:0 }}</div>
+                <p class="text-xs text-gray-500 mt-1">
+                    Average payout: ${{ avg_payout|floatformat:0 }}
+                </p>
+            </div>
+
+            <!-- This Month Performance Card -->
+            <div class="bg-white rounded-xl border p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-sm font-medium text-gray-500">This Month</h4>
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <div class="text-lg font-semibold text-gray-900">{{ this_month_sales_count }} sales</div>
+                        <p class="text-xs text-gray-500">This month</p>
+                    </div>
+                    <div>
+                        <div class="text-lg font-semibold text-green-600">${{ this_month_earnings|floatformat:0 }}</div>
+                        <p class="text-xs text-gray-500">Month earnings</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Card -->
+            <div class="bg-white rounded-xl border p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-sm font-medium text-gray-500">Status Overview</h4>
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Approved</span>
+                        <span class="text-sm font-medium text-green-600">{{ total_approved_sales }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Pending</span>
+                        <span class="text-sm font-medium text-yellow-600">{{ pending_count }}</span>
+                    </div>
+                    {% if is_manager and car_stats %}
+                    <hr class="my-2">
+                    <div class="text-xs text-gray-500 mb-1">Inventory Status</div>
+                    <div class="flex justify-between">
+                        <span class="text-xs text-gray-600">Available Cars</span>
+                        <span class="text-xs font-medium text-blue-600">{{ car_stats.available }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-xs text-gray-600">Sold Cars</span>
+                        <span class="text-xs font-medium text-green-600">{{ car_stats.sold }}</span>
+                    </div>
+                    {% endif %}
+                    {% if is_manager and all_employees_count %}
+                    <hr class="my-2">
+                    <div class="flex justify-between">
+                        <span class="text-xs text-gray-600">Active Employees</span>
+                        <span class="text-xs font-medium text-gray-900">{{ all_employees_count }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Overview -->
+    <div class="bg-white rounded-xl border">
+        <div class="p-6 border-b">
+            <h3 class="text-lg font-medium text-gray-900">Recent Activity</h3>
+            <p class="text-sm text-gray-600 mt-1">
+                {% if is_manager %}Latest sales across all employees{% else %}Your recent commission calculations{% endif %}
+            </p>
+        </div>
+        <div class="p-6">
+            {% if recent_reports %}
+            <div class="space-y-4">
+                {% for report in recent_reports %}
+                <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                    <div class="flex items-center gap-4">
+                        {% if report.status == 'approved' %}
+                            <div class="w-4 h-4 text-green-600">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                </svg>
+                            </div>
+                            {% elif report.status == 'denied' %}
+                            <div class="w-4 h-4 text-red-600">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </div>
+                            {% else %}
+                            <div class="w-4 h-4 text-yellow-600">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            {% endif %}
+                        <div>
+                            <p class="font-medium text-gray-900">
+                                {{ report.car.year }} {{ report.car.make }} {{ report.car.model }}
+                                {% if is_manager %}
+                                <span class="text-sm text-gray-500">• {{ report.employee.first_name }} {{ report.employee.last_name }}</span>
+                                {% endif %}
+                            </p>
+                            <p class="text-sm text-gray-600">
+                                {{ report.date_sold|date:"M d, Y" }} • VIN: {{ report.car.vin|truncatechars:10 }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <p class="font-medium text-gray-900">${{ report.sale_price|floatformat:0 }}</p>
+                            <p class="text-sm text-gray-600">Sale Price</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-medium text-green-600">${{ report.payout|floatformat:0 }}</p>
+                            <p class="text-sm text-gray-600">Commission</p>
+                        </div>
+                        <span class="px-2 py-1 text-xs font-medium rounded-md 
+                            {% if report.status == 'approved' %}bg-green-100 text-green-800
+                            {% elif report.status == 'denied' %}bg-red-100 text-red-800
+                            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {% if report.status == 'approved' %}Approved
+                            {% elif report.status == 'denied' %}Denied
+                            {% else %}Pending{% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <p>No sales data available</p>
+                <p class="text-sm mt-1">{% if is_manager %}No employee sales to display{% else %}No commission calculations found{% endif %}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    gray: {
+                        50: '#f9fafb',
+                        100: '#f3f4f6',
+                        400: '#9ca3af',
+                        500: '#6b7280',
+                        600: '#4b5563',
+                        900: '#111827'
+                    },
+                    blue: {
+                        600: '#2563eb'
+                    },
+                    green: {
+                        600: '#16a34a',
+                        800: '#166534'
+                    },
+                    yellow: {
+                        600: '#ca8a04',
+                        800: '#a16207'
+                    },
+                    red: {
+                        500: '#ef4444'
+                    }
+                }
+            }
+        }
+    }
+</script>
+
+<!-- JavaScript for Charts and Interactivity -->
+<script>
+    let currentChart = null;
+    let currentChartType = 'earnings';
+    const isManager = {{ is_manager|yesno:"true,false" }};
+    const chartDataUrl = "{% url 'chart_data' %}";
+
+    // Initialize charts when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadChart('earnings');
+    });
+
+    // Switch between chart types
+    function switchChart(type) {
+        currentChartType = type;
+        
+        // Update button styles
+        document.getElementById('earningsBtn').className = type === 'earnings' ? 
+            'px-3 py-1 text-sm font-medium rounded-md bg-white shadow-sm' :
+            'px-3 py-1 text-sm font-medium rounded-md text-gray-600';
+        document.getElementById('salesBtn').className = type === 'sales' ? 
+            'px-3 py-1 text-sm font-medium rounded-md bg-white shadow-sm' :
+            'px-3 py-1 text-sm font-medium rounded-md text-gray-600';
+        
+        // Update title and description
+        const title = document.getElementById('chartTitle');
+        const description = document.getElementById('chartDescription');
+        if (type === 'earnings') {
+            title.textContent = 'Commission Trends';
+            description.textContent = (isManager ? 'Company-wide' : 'Your') + ' commission earnings over the last 6 months';
+        } else {
+            title.textContent = 'Sales Performance';
+            description.textContent = 'Number of approved sales per month';
+        }
+        
+        loadChart(type);
+    }
+
+    // Load chart data
+    function loadChart(type) {
+        // Hide error, show chart
+        document.getElementById('chartError').classList.add('hidden');
+        document.getElementById('commissionsChart').style.display = 'block';
+        
+        fetch(`${chartDataUrl}?type=${type}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                renderChart(data, type);
+            })
+            .catch(error => {
+                console.error('Error loading chart data:', error);
+                showChartError();
+            });
+    }
+
+    // Show chart error
+    function showChartError() {
+        document.getElementById('commissionsChart').style.display = 'none';
+        document.getElementById('chartError').classList.remove('hidden');
+    }
+
+    // Render Chart.js chart
+    function renderChart(data, type) {
+        const ctx = document.getElementById('commissionsChart').getContext('2d');
+        
+        // Destroy existing chart if it exists
+        if (currentChart) {
+            currentChart.destroy();
+        }
+        
+        currentChart = new Chart(ctx, {
+            type: type === 'earnings' ? 'line' : 'bar',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if (type === 'earnings') {
+                                    return 'Earnings: $' + context.parsed.y.toLocaleString();
+                                } else {
+                                    return 'Sales: ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return type === 'earnings' ? '$' + value.toLocaleString() : value;
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                elements: {
+                    point: {
+                        radius: 4,
+                        hoverRadius: 6,
+                        backgroundColor: 'white',
+                        borderWidth: 2
+                    },
+                    line: {
+                        tension: 0.4
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
